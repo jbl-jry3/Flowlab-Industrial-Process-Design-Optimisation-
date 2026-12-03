@@ -1,18 +1,7 @@
-# FlowLab | Industrial Process Design & Optimisation
+# FlowLab (Industrial Process Design & Optimisation)
 
-Which pump setting and flow direction give the highest diffuser efficiency
-while delivering a required water flow rate?
+A common industrial process design problem is choosing a pump for peak demand, then running it inefficiently when the plant needs less flow. Imagine a factory where three production lines share one cooling-water pump. The pump must supply all three lines on a busy shift. On a quieter shift, only one line runs. An operator can partially close a valve to reduce flow, but that valve dissipates some of the pressure the pump used electricity to create. The active line still gets cooling water, but the plant may be paying more than necessary to deliver it.
 
-I’m building FlowLab using measurements from my first-year chemical
-engineering lab at the University of Bath. I tested three pump settings
-with a Venturi tube in two orientations, giving six configurations to compare.
+The project is framed around how a factory could minimise the electricity used to deliver cooling water as production demand changes, while maintaining the required flow and pressure.
 
-## Planned showcase demo
-
-Choose a minimum flow rate and predict which configuration will perform best.
-FlowLab will compare the eligible runs, reveal the measured pressure profiles,
-and explain why the recommendation changes as the flow requirement increases.
-
-## First milestone
-
-Reproduce the 70% forward-flow efficiency calculation from the raw readings.
+## WHAT I PLAN TO BUILD

@@ -24,10 +24,9 @@ Open `public/index.html` in a browser. It is a single self-contained page. Fonts
 | Cooling circuit | Animated example: one pump, three parallel machines. Click machines on or off, switch between valve and variable-speed control, read flow, head, speed and power |
 | Operating point | Power and explanation for the selected strategy, plus the difference against the other one |
 | Engineering calculator | Enter any pump curve, system, efficiencies, load profile, tariff and drive cost. Outputs operating points, daily and annual energy, cost saved and simple payback, with a pump-curve vs system-curve chart |
-| The science | Six steps from Bernoulli's equation to payback, with worked numbers |
 | Lab check | My HM 250.08 pressure-loss data, fitted as Δp = aQⁿ, with K and Re for each section |
-| Evidence | What was done, the checks, and the raw lab data |
 | Model notes | Assumptions, limitations and the automatic check against the C++ model |
+| Appendix | Raw HM 250.08 and HM 250.07 readings from the lab session |
 
 ## Model
 
@@ -68,7 +67,6 @@ The rig is far smaller than an industrial circuit, so the data checks the *form*
 * `model.cpp` (C++17) evaluates the four example operating points and checks them with compile-time `static_assert`s: idle pump off, 20 L/min at two machines, part-load saving, design duty, drive loss at full load.
 * The page recomputes those four points every time it loads and reports the difference from `duties.json` (currently under 1×10⁻⁸).
 * `node build.mjs` regenerates `public/index.html` from `app.html` and `duties.json`.
-* Hand checks of the one-machine powers and shift totals are written out in The science section.
 
 ## Limitations
 

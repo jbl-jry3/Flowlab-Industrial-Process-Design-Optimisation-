@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0e11"><meta name="claude:viewport-fit-sides" content="cover"><title>FlowLab · Industrial Process Design &amp; Optimisation Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering tool shown to tutors and plant engineers
+   IDEA a plant control-room mimic panel: dark board, live pipework, instrument readouts
+   PICTURE the cooling circuit, drawn large, animated by the chosen control strategy
+   COLOUR near-black ground, graphite panels, water blue, valve orange, drive green
+   TYPE Archivo for headings, IBM Plex Sans for text, Plex Mono for readings
+   LAYOUT intro band with two industry figures; circuit wide left, operating point right; stacks on phones */
+:root{color-scheme:dark;--bg:#0b0e11;--panel:#13181d;--panel2:#1a2026;--line:#28313a;--ink:#e9eef2;--muted:#97a3ad;--water:#5cb8ff;--valve:#ff8f4a;--vsd:#45d6a0;--tile:#2b3238}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Archivo,"IBM Plex Sans",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1}
+h1{font-size:clamp(2rem,4.6vw,3.25rem);font-weight:800}
+h2{font-size:22px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{border-bottom:1px solid var(--line);position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px)}
+nav{display:flex;align-items:center;gap:22px;min-height:62px;flex-wrap:wrap}
+nav a{text-decoration:none;color:var(--muted);font-size:15px}
+nav a:hover{color:var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;color:var(--ink)!important;font:800 21px Archivo,sans-serif;letter-spacing:-.02em}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--tile);display:grid;place-items:center;border:1px solid #3a434b}
+.intro{padding-block:clamp(32px,5vw,64px) 28px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:end}
+.lede{margin-top:14px;font-size:17px;color:#c9d2d8;max-width:62ch}
+.lede+.lede{margin-top:12px}
+.facts{border-left:1px solid var(--line);padding-left:clamp(18px,2.5vw,32px);display:grid;gap:18px}
+.fact b{display:block;font:800 clamp(34px,4vw,46px)/1 Archivo,sans-serif;letter-spacing:-.03em;color:var(--ink)}
+.fact span{display:block;color:var(--muted);font-size:15px;margin-top:4px}
+.src{font-size:13px;color:var(--muted)}
+.src a{color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2vw,24px)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:3px}
+.seg button{font:500 14px "IBM Plex Sans",sans-serif;color:var(--muted);background:none;border:0;border-radius:6px;padding:7px 12px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button[data-mode=valve][aria-pressed=true]{color:var(--valve)}
+.seg button[data-mode=vsd][aria-pressed=true]{color:var(--vsd)}
+.count{font:500 13px "IBM Plex Mono",monospace;color:var(--muted)}
+.circuit{width:100%;height:auto;display:block;margin-top:10px}
+.circuit text{fill:var(--muted);font:13px "IBM Plex Sans",sans-serif}
+.circuit .val{fill:var(--ink);font:500 13px "IBM Plex Mono",monospace}
+.pipe{stroke:#3a4650;stroke-width:6;fill:none;stroke-linecap:round}
+.water{stroke:var(--water);stroke-width:3;fill:none;stroke-dasharray:7 11;opacity:0;transition:opacity .25s;animation:flow var(--t,1.2s) linear infinite}
+.water.on{opacity:1}
+@keyframes flow{to{stroke-dashoffset:-36}}
+.imp{transform-box:fill-box;transform-origin:center;animation:spin var(--spin,0s) linear infinite}
+.imp.off{animation-play-state:paused}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mach{cursor:pointer}
+.mach rect{fill:var(--panel2);stroke:#3a4650;stroke-width:1.5;transition:stroke .2s,fill .2s}
+.mach.on rect{stroke:var(--water);fill:#16232e}
+.mach:hover rect{stroke:#7f8d98}
+.mach.on:hover rect{stroke:#9fd3ff}
+.mach:focus{outline:none}
+.mach:focus-visible rect{stroke:var(--valve);stroke-width:3}
+.mach .nm{fill:var(--ink);font-weight:600}
+.valvebody{fill:#3a4650;transition:fill .25s}
+.valvebody.throttle{fill:var(--valve)}
+.drive{opacity:.25;transition:opacity .25s}
+.drive.on{opacity:1}
+.readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:12px}
+.readouts div{background:var(--bg);padding:10px 12px}
+.readouts small{display:block;color:var(--muted);font-size:13px}
+.readouts b{font:500 clamp(18px,2.2vw,24px) "IBM Plex Mono",monospace;white-space:nowrap}
+.readouts .sub{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
+.readouts i{font-style:normal;color:var(--muted);font-size:13px;margin-left:3px}
+.hint{font-size:13px;color:var(--muted);margin-top:10px}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.toggle{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:9px 12px;text-align:left;line-height:1.25;min-height:48px}
+.toggle b{display:block;font-weight:600;font-size:15px}
+.toggle small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.toggle[aria-pressed=true]{border-color:var(--water);background:#122230}
+.toggle[aria-pressed=true] small{color:var(--water)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--valve);outline-offset:2px}
+.demand{font:500 clamp(40px,5vw,56px)/1 "IBM Plex Mono",monospace;letter-spacing:-.03em}
+.unit{color:var(--muted);font-size:15px;margin-left:6px}
+.summary{color:var(--muted);font-size:15px;margin-top:6px}
+.res{padding:14px 0 12px;border-bottom:1px solid var(--line)}
+.res{border-bottom:0}
+.pow{font:500 20px "IBM Plex Mono",monospace;white-space:nowrap}
+.track{height:6px;background:var(--panel2);border-radius:3px;margin-top:10px;overflow:hidden}
+.bar{height:100%;border-radius:3px;transition:width .25s}
+.bar.valve{background:var(--valve)}
+.bar.vfd{background:var(--vsd)}
+.res h3 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.caption{font-size:13px;color:var(--muted);display:block;margin-top:6px}
+.verdict{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:15px}
+section.card{margin-top:16px}
+.reset{font:500 14px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+.reset:hover{border-color:#4a5661}
+.shiftgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:32px;margin-top:16px;align-items:center}
+.hours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hours label{display:block;color:var(--muted);font-size:13px}
+.hours input{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--bg);color:var(--ink);font:500 18px "IBM Plex Mono",monospace}
+.energy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.energy small{font-size:13px;color:var(--muted)}
+.energy b{display:block;font:500 clamp(22px,2.6vw,30px) "IBM Plex Mono",monospace;letter-spacing:-.03em}
+#ev{color:var(--valve)}#es{color:var(--vsd)}
+.note{font-size:14px;color:var(--muted);margin-top:12px}
+.note b{color:var(--ink)}
+#error{color:#ff8a7a;font-size:14px}
+.labgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:14px;align-items:start}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 13px "IBM Plex Sans",sans-serif;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:999px;padding:6px 12px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.labchart{width:100%;height:auto;display:block;margin-top:10px}
+.labchart text{fill:var(--muted);font:12px "IBM Plex Sans",sans-serif}
+.labchart .gl{stroke:#20282f}
+.labchart .axis{stroke:#3a4650}
+.labchart .fit{stroke:var(--valve);stroke-width:2;fill:none}
+.labchart .pt{fill:var(--water);stroke:var(--panel);stroke-width:2}
+.labchart .pt.out{fill:var(--panel);stroke:var(--water)}
+.labchart .hit{fill:transparent}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;vertical-align:middle;margin-right:6px}
+.lgpt{width:10px;height:10px;border-radius:50%;background:var(--water)}
+.lgfit{width:18px;height:2px;background:var(--valve)}
+.scroll{overflow-x:auto}
+.labtable{width:100%;border-collapse:collapse;font-size:14px}
+.labtable th,.labtable td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.labtable td{font-family:"IBM Plex Mono",monospace;font-size:13px}
+.labtable th:first-child,.labtable td:first-child{text-align:left;font-family:"IBM Plex Sans",sans-serif;font-size:14px}
+.labtable th{color:var(--muted);font-weight:500}
+.labtable tr{cursor:pointer}
+.labtable tr.sel td{background:var(--panel2)}
+#labtip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:7px 9px;border-radius:7px;display:none;z-index:9;line-height:1.4}
+details{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 20px}
+summary{font:800 18px Archivo,sans-serif;cursor:pointer;letter-spacing:-.02em}
+.notesbody{max-width:860px;color:#c9d2d8}
+.notesbody p{margin-top:12px}
+footer{padding-block:28px 40px;color:var(--muted);font-size:14px}
+.evtable td{white-space:normal;text-align:left;vertical-align:top;font-family:"IBM Plex Sans",sans-serif;font-size:14px}.evtable th{text-align:left}.evtable td:first-child{font-weight:600;white-space:nowrap}code{font:13px "IBM Plex Mono",monospace;color:var(--water)}details.raw{margin-top:12px;background:var(--bg);padding:12px 16px}details.raw summary{font:600 15px "IBM Plex Sans",sans-serif;letter-spacing:0}
+.sr{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
+@media(max-width:900px){.intro{grid-template-columns:1fr;align-items:start}.facts{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:18px;grid-template-columns:1fr 1fr}}
+@media(max-width:820px){.grid,.shiftgrid,.labgrid{grid-template-columns:1fr}.shiftgrid,.labgrid{gap:18px}}
+@media(max-width:600px){nav{gap:14px;padding-block:8px}nav a:not(.brand){font-size:14px}.readouts{grid-template-columns:1fr 1fr}.facts{grid-template-columns:1fr}.circuit text{font-size:22px}.circuit .minor,.mach .val{display:none}.labchart text{font-size:19px}}
+@media(max-width:600px){nav{gap:12px}nav a:not(.brand){font-size:13px}nav a[href="#sim"]{display:none}.brand{font-size:19px}}
+@media(max-width:420px){.toggle b{font-size:14px}.hours label{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.water,.imp{animation:none!important}}
+.presets{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.calcgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;margin-top:16px;align-items:start}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin:0 0 12px}
+legend{font:600 15px "IBM Plex Sans",sans-serif;padding:0 6px}
+.fhint{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.f3 label{font-size:13px;color:var(--muted);display:block}
+.f3 label span{display:flex;align-items:center;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.f3 input{width:100%;border:0;background:none;color:var(--ink);font:500 16px "IBM Plex Mono",monospace;padding:8px 4px 8px 10px}
+.f3 i{font-style:normal;color:var(--muted);font-size:13px;padding-right:9px;white-space:nowrap}
+.fit-table,.load-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.fit-table th,.fit-table td,.load-table th,.load-table td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+.fit-table th,.load-table th{color:var(--muted);font-weight:500}
+.fit-table td:nth-child(2){font-family:"IBM Plex Mono",monospace}
+.fit-table td:nth-child(3){color:var(--muted)}
+.fit-table input{width:62px}
+.fit-table input,.load-table input{border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:500 16px "IBM Plex Mono",monospace;padding:5px 7px}
+.load-table input{width:100%;max-width:140px}
+.del{font:13px "IBM Plex Sans",sans-serif;color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kpis div{background:var(--bg);padding:12px 14px}
+.kpis small{display:block;color:var(--muted);font-size:13px}
+.kpis b{font:500 clamp(22px,2.6vw,30px) "IBM Plex Mono",monospace;letter-spacing:-.02em}
+.kpis i{font-style:normal;color:var(--muted);font-size:13px;margin-left:4px}
+.seg.small button{min-height:30px;padding:4px 10px;font-size:13px}
+.fig{position:relative;height:330px;margin-top:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{fill:var(--muted);font:13px "IBM Plex Sans",sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.fig .gl{stroke:#20282f}.fig .axis{stroke:#3a4650}
+.lg{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.lg.dash{background:repeating-linear-gradient(90deg,var(--muted) 0 6px,transparent 6px 10px)}
+.restable td,.restable th{text-align:right}
+.restable tfoot td{font-weight:600;color:var(--ink);border-top:1px solid #3a4650}
+.restable tr.badrow td{color:#ff8a7a}
+#calcerror{color:#ff8a7a;font-size:14px;margin-top:8px}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.steps article{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.steps p{margin-top:8px;color:#c9d2d8;font-size:15px}
+.steps .ev{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:8px}
+.steps .ev b{color:var(--water);font-weight:600}
+@media(max-width:980px){.calcgrid{grid-template-columns:1fr}}
+@media(max-width:700px){.steps{grid-template-columns:1fr}.f3{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:1fr}.fig{height:280px}}
+</style></head><body>
+<header><nav class="wrap" aria-label="Main"><a class="brand" href="#top"><span class="logo" aria-hidden="true"><svg width="20" height="16" viewBox="0 0 20 16"><path d="M1.5 5.2c2.6-2.4 5.1-2.4 7.6 0s5.1 2.4 7.6 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M1.5 11.2c2.6-2.4 5.1-2.4 7.6 0s5.1 2.4 7.6 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span>FlowLab</a><a href="#sim">Example</a><a href="#calc">Calculator</a><a href="#science">Science</a><a href="#evidence">Evidence</a><a href="#model">Model notes</a></nav></header>
+<main id="top" class="wrap">
+<section class="intro" aria-labelledby="t"><div><h1 id="t">Industrial Process Design &amp; Optimisation Simulator</h1>
+<p class="lede">FlowLab models one pump supplying cooling water to three machines in parallel, each needing 10 L/min. As machines switch on and off, it compares two ways of matching the pump to demand: running at full speed and throttling with a valve, or slowing the pump with a variable-speed drive. It then turns the power difference into energy over a shift.</p>
+<p class="lede">This is the comparison a process engineer makes before retrofitting a plant: map the load profile, model each control strategy against it, and size the saving before buying hardware. The same steps scale to a real site once manufacturer pump curves and metered operating hours replace the illustrative ones used here.</p></div>
+<aside class="facts" aria-label="Why pumping energy matters"><div class="fact"><b>~20%</b><span>of the world’s electric-motor energy is used by pumping systems</span></div><div class="fact"><b>25–50%</b><span>of total electricity use in some industrial facilities goes to pumping</span></div><p class="src">Source: <a href="https://www.energy.gov/sites/prod/files/2014/05/f16/variable_speed_pumping.pdf">Variable Speed Pumping</a>, Hydraulic Institute, Europump and US DOE (2004).</p></aside></section>
+<div class="grid" id="sim">
+<section class="card" aria-labelledby="ct" style="margin-top:0"><div class="row"><h2 id="ct">Cooling circuit</h2><div class="seg" role="group" aria-label="Control strategy shown in the diagram"><button data-mode="valve">Valve control</button><button data-mode="vsd">Variable speed</button></div></div>
+<svg class="circuit" id="circuit" viewBox="0 0 640 300" role="img" aria-label="Pump drawing water from a supply tank through a control valve into a header feeding three parallel machines. Click a machine to switch it on or off.">
+<rect x="14" y="108" width="54" height="84" rx="7" fill="#1a2026" stroke="#3a4650" stroke-width="1.5"/><rect x="16" y="140" width="50" height="50" rx="5" fill="#173047"/><text class="minor" x="41" y="212" text-anchor="middle">Supply</text>
+<path class="pipe" d="M68 150H100"/><path class="water" id="w0" d="M68 150H100"/>
+<g class="drive" id="drive"><rect x="98" y="34" width="64" height="34" rx="7" fill="#15241f" stroke="var(--vsd)" stroke-width="1.5"/><text x="130" y="56" text-anchor="middle" style="fill:var(--vsd);font-weight:600">VSD</text><path d="M130 68V118" stroke="var(--vsd)" stroke-width="1.5" stroke-dasharray="3 3"/></g>
+<circle cx="130" cy="150" r="31" fill="#1a2026" stroke="#7f8d98" stroke-width="2"/>
+<g class="imp" id="imp"><circle cx="130" cy="150" r="22" fill="none"/><path d="M130 150c0-9 6-16 14-18M130 150c8 4 10 13 7 20M130 150c-8 5-17 3-21-4" fill="none" stroke="var(--water)" stroke-width="3" stroke-linecap="round"/><circle cx="130" cy="150" r="4" fill="#e9eef2"/></g>
+<text x="130" y="206" text-anchor="middle">Pump</text><text class="val minor" x="130" y="226" text-anchor="middle" id="pumpval"></text>
+<path class="pipe" d="M161 150H310"/><path class="water" id="w1" d="M161 150H310"/>
+<g id="valveg"><path d="M235 150V126M225 126H245" stroke="#7f8d98" stroke-width="2"/><path class="valvebody" id="vb" d="M219 138L251 162V138L219 162Z"/></g>
+<text x="235" y="114" text-anchor="middle">Valve</text><text class="val minor" x="235" y="188" text-anchor="middle" id="valveval"></text>
+<path class="pipe" d="M310 70V230"/><path class="water" id="wu" d="M310 150V70"/><path class="water" id="wd" d="M310 150V230"/>
+<g id="machines"></g>
+</svg>
+<div class="readouts" aria-live="polite"><div><small>Flow</small><b id="r_flow"></b><i>L/min</i></div><div title="Pressure the pump must supply, expressed as a height of water (1 m ≈ 0.1 bar)"><small>Head needed</small><b id="r_head"></b><i>m</i><span class="sub">pressure the pump must supply</span></div><div><small>Pump speed</small><b id="r_speed"></b><i>%</i></div><div><small>Electrical input</small><b id="r_pow"></b><i>W</i></div></div>
+<div class="controls" id="buttons" aria-label="Machine controls"></div>
+<p class="hint">Click a machine in the diagram or use the buttons. Switch the strategy above to see how the pump and valve respond. The circuit uses the pump and system from the calculator below, with each machine taking a third of the design flow.</p></section>
+<section class="card" aria-labelledby="ot" style="margin-top:0"><div class="row"><h2 id="ot">Operating point</h2><span class="count" id="active"></span></div><div style="margin:16px 0 6px"><strong class="demand" id="flow"></strong><span class="unit">L/min required</span><p class="summary" id="head"></p></div>
+<div class="res" id="resValve"><div class="row"><h3><span class="dot" style="background:var(--valve)"></span>Valve control</h3><span class="pow" id="valve"></span></div><p class="summary" id="valveExplanation"></p><div class="track"><div class="bar valve" id="vbar"></div></div><small class="caption" id="valvedetail"></small></div>
+<div class="res" id="resVsd"><div class="row"><h3><span class="dot" style="background:var(--vsd)"></span>Variable speed</h3><span class="pow" id="vfd"></span></div><p class="summary" id="speedExplanation"></p><div class="track"><div class="bar vfd" id="sbar"></div></div><small class="caption" id="speeddetail"></small></div>
+<p class="verdict" id="compare" role="status"></p></section></div>
+<section class="card" id="calc" aria-labelledby="calct"><div class="row"><h2 id="calct">Engineering calculator</h2><div class="presets" role="group" aria-label="Presets"><span class="count">Preset</span><button class="reset" data-preset="0">Three-machine example</button><button class="reset" data-preset="1">Plant-scale example</button></div></div>
+<p class="summary" style="max-width:85ch">Enter a real pump, system and load profile. FlowLab finds the operating point at every load for both control strategies, then the annual energy, running cost and drive payback. The presets are illustrative values; replace them with datasheet figures and site data.</p>
+<div class="calcgrid">
+<div class="inputs">
+<fieldset><legend>Pump at full speed</legend><p class="fhint">From the manufacturer’s curve: head at zero flow, and one rated point.</p>
+<div class="f3"><label>Shut-off head<span><input id="H0" type="number" step="any" min="0"><i>m</i></span></label><label>Rated flow<span><input id="Qr" type="number" step="any" min="0"><i>L/min</i></span></label><label>Rated head<span><input id="Hr" type="number" step="any" min="0"><i>m</i></span></label></div>
+<div class="f3"><label>Best efficiency<span><input id="etaB" type="number" step="any" min="0" max="1"><i>–</i></span></label><label>Flow at best efficiency<span><input id="Qb" type="number" step="any" min="0"><i>L/min</i></span></label><label>Efficiency fall-off<span><input id="etaK" type="number" step="any" min="0"><i>–</i></span></label></div></fieldset>
+<fieldset><legend>System</legend><div class="seg" role="group" aria-label="How to enter friction"><button data-sys="direct">Friction head</button><button data-sys="build">Pipe and fittings</button></div>
+<div class="f3" style="margin-top:10px"><label>Static head<span><input id="Hs" type="number" step="any" min="0"><i>m</i></span></label><label>Design flow<span><input id="Qd" type="number" step="any" min="0"><i>L/min</i></span></label><label id="HfL">Friction at design flow<span><input id="Hf" type="number" step="any" min="0"><i>m</i></span></label></div>
+<div id="builder" hidden><div class="f3"><label>Pipe bore<span><input id="D" type="number" step="any" min="0"><i>mm</i></span></label><label>Pipe length<span><input id="L" type="number" step="any" min="0"><i>m</i></span></label><label>Roughness<span><input id="eps" type="number" step="any" min="0"><i>mm</i></span></label></div>
+<div class="scroll"><table class="fit-table"><thead><tr><th>Fitting</th><th>K each</th><th>Source</th><th>Count</th></tr></thead><tbody id="fittings"></tbody></table></div><p class="fhint" id="buildnote"></p></div></fieldset>
+<fieldset><legend>Motor and drive</legend><div class="f3"><label>Motor efficiency<span><input id="etaM" type="number" step="any" min="0" max="1"><i>–</i></span></label><label>Drive efficiency<span><input id="etaD" type="number" step="any" min="0" max="1"><i>–</i></span></label><label>Drive installed cost<span><input id="cost" type="number" step="any" min="0"><i>£</i></span></label></div></fieldset>
+<fieldset><legend>Load profile and tariff</legend><div class="scroll"><table class="load-table"><thead><tr><th>Flow, L/min</th><th>Hours per day</th><th></th></tr></thead><tbody id="loads"></tbody></table></div><button class="reset" id="addload" style="margin-top:8px">Add load</button>
+<div class="f3" style="margin-top:12px"><label>Operating days<span><input id="days" type="number" step="any" min="0" max="366"><i>/yr</i></span></label><label>Tariff<span><input id="tariff" type="number" step="any" min="0"><i>£/kWh</i></span></label></div></fieldset>
+</div>
+<div class="outputs">
+<div class="kpis"><div><small>Energy saved by the drive</small><b id="k_kwh"></b><i>kWh/yr</i></div><div><small>Cost saved</small><b id="k_gbp"></b><i>£/yr</i></div><div><small>Simple payback</small><b id="k_pay"></b><i id="k_payu">years</i></div></div>
+<p class="verdict" id="calcverdict"></p>
+<div class="row" style="margin-top:16px"><h3>Pump curve against system curve</h3><div class="seg small" role="group" aria-label="Load shown on the chart" id="loadpick"></div></div>
+<div class="fig" id="curvefig"><svg id="curves" role="img" aria-label="Head against flow: full-speed pump curve, system curve, and the operating points for the selected load under valve control and variable speed."></svg></div>
+<div class="legend"><span><i class="lg" style="background:var(--ink)"></i>Pump, full speed</span><span><i class="lg dash"></i>System curve</span><span><i class="lg" style="background:var(--vsd)"></i>Pump, reduced speed</span><span><i class="lg" style="background:var(--valve)"></i>Head burned in valve</span></div>
+<p class="note" id="curvenote"></p>
+<div class="scroll"><table class="labtable restable"><thead><tr><th>Flow</th><th>Head needed</th><th>Speed</th><th>Valve</th><th>Drive</th><th>Hours/day</th></tr></thead><tbody id="results"></tbody><tfoot id="restot"></tfoot></table></div>
+<p class="note">Valve and Drive columns are electrical input in W. Totals per day reproduce the shift planner: the three-machine preset gives 0.886 kWh with the valve and 0.620 kWh with the drive.</p>
+<p id="calcerror" role="status"></p>
+</div></div></section>
+
+<section class="card" id="science" aria-labelledby="sct"><h2 id="sct">The science behind it</h2><p class="summary" style="max-width:85ch">Six ideas take you from Bernoulli’s equation to a payback period. Each step uses the three-machine example, and where possible my own lab measurements.</p>
+<div class="steps">
+<article><h3>1 · Head is energy per unit weight</h3><p>Bernoulli’s equation in head form is u²/2g + p/ρg + z = constant along a streamline, for steady, inviscid, incompressible flow. Each term is energy per unit weight of fluid, measured in metres. A pump’s job is to add head; 1 m of water is about 9.81 kPa, or roughly 0.1 bar.</p><p class="ev"><b>My data:</b> in the HM 250.07 Venturi at 13.9 L/min, static pressure fell by 5,458 Pa from inlet to throat while total pressure fell by only 276 Pa. In converging flow, pressure turns into velocity almost without loss, as Bernoulli predicts. Through the diffuser it does not: forward runs recovered about 70% of the drop, and reversed runs only 21–49%.</p></article>
+<article><h3>2 · The system curve: what the pipework demands</h3><p>To push flow Q through a circuit the pump must supply H<sub>sys</sub> = H<sub>static</sub> + (fL/D + ΣK)·u²/2g. The static part (height or delivery pressure) is needed at any flow; the friction part grows with velocity squared. In the example this is 5 + 7(Q/30)² m.</p><p class="ev"><b>My data:</b> fitting Δp ∝ Qⁿ to seven pipe sections gave n = 1.84–1.99. Form losses (orifice, nozzle) gave n ≈ 2; sections dominated by wall friction gave a little less, because the friction factor falls as Re rises. See the lab check below.</p></article>
+<article><h3>3 · The pump curve and the affinity laws</h3><p>A centrifugal pump gives less head as flow rises; the example uses H = 18 − 6(Q/30)² m at full speed. Changing speed by a factor s scales the curve: flow ∝ s, head ∝ s², shaft power ∝ s³. So the curve at speed s is H = 18s² − 6(Q/30)².</p></article>
+<article><h3>4 · Two ways to hit the same operating point</h3><p>The pump always runs where its curve crosses the system curve. To deliver 10 L/min, a valve adds resistance until the crossing moves back to 10 L/min: the pump still makes 17.33 m and the valve burns off 11.56 m. A drive instead lowers the whole pump curve until it crosses the unchanged system curve at 10 L/min: s = √((5.78 + 0.67)/18) = 0.598, so 59.8% speed. The calculator chart shows both.</p></article>
+<article><h3>5 · From head to electrical power</h3><p>Hydraulic power is P = ρgQH. Electrical input divides by every efficiency in the chain: pump, motor and, if fitted, drive. At one machine with the valve: 1000 × 9.81 × (10/60000) × 17.33 = 28.3 W hydraulic; pump efficiency at a third of best-efficiency flow is 0.426, so input = 28.3 / (0.426 × 0.84) = 79.3 W. With the drive: 9.45 W hydraulic, pump efficiency 0.495, input = 9.45 / (0.495 × 0.84 × 0.97) = 23.4 W.</p></article>
+<article><h3>6 · From power to a decision</h3><p>Energy is power × time summed over the load profile: E = Σ P<sub>i</sub>t<sub>i</sub>. Multiply the difference by the tariff to get a yearly saving, and divide the drive’s installed cost by that saving for a simple payback. Two things decide the answer: how many hours the plant spends at part load, and how much of the head is static. Try moving head from friction to static in the calculator: with static 10 m and friction 2 m (same 12 m at design flow) the daily saving falls from 30% to 18%. The pump must still produce the static head at every flow, so it cannot slow down as much.</p></article>
+</div></section>
+
+<section class="card" id="lab" aria-labelledby="lt"><div class="row"><h2 id="lt">Lab check: does loss grow with flow squared?</h2><span class="count">Measured data</span></div><p class="summary" style="max-width:80ch">FlowLab assumes pipe and fitting losses scale with Q². These are my measurements from the GUNT HM 250.08 rig (4 mm bore, 200 mm test sections, water at about 22 °C). Fitting Δp = aQ<sup>n</sup> to each section gives n close to 2.</p>
+<div class="labgrid"><div><div class="chips" id="labchips" aria-label="Choose a test section"></div><svg class="labchart" id="labchart" viewBox="0 0 520 280" role="img" aria-label="Measured pressure loss against flow rate for the selected test section, with the fitted curve."></svg><div class="legend"><span><i class="lgpt"></i>Measured</span><span><i class="lgfit"></i>Fit Δp = aQ<sup>n</sup></span></div><p class="note" id="labnote"></p></div>
+<div><div class="scroll"><table class="labtable"><thead><tr><th>Section</th><th>n</th><th>K</th><th>Re</th></tr></thead><tbody id="labrows"></tbody></table></div><p class="note">K = Δp ÷ ½ρv², using the mean velocity in the 4 mm bore, at the highest flow tested. Re spans the fitted points. Points below Re 4,000 (laminar or transitional) are shown hollow and left out of the fit, so the sharp S-bend and needle valve fits rest on three points each. Elements 1 and 2 are the orifice and the 60° nozzle; which is which is still to be confirmed.</p></div></div>
+<p class="note"><b>What this shows.</b> The orifice and nozzle give n ≈ 2 with K steady to within about 2%, as expected for turbulent form losses. The pipe sections give n ≈ 1.84–1.92 because part of their loss is wall friction, and the friction factor falls slightly as Re rises. The needle valve has the largest K, a direct example of the throttling loss that valve control relies on. The rig is far smaller than the cooling circuit, so this checks the <i>form</i> of FlowLab's loss model, not its coefficients. The watt and kWh figures above are unchanged.</p></section>
+<div id="labtip" role="tooltip"></div>
+<section class="card" id="evidence" aria-labelledby="evt"><h2 id="evt">Evidence: what I did</h2><p class="summary" style="max-width:85ch">Every number on this page traces back to either the C++ model or my own lab measurements. This section lists the work, the checks, and the raw data.</p>
+<div class="scroll"><table class="labtable evtable"><thead><tr><th>Step</th><th>What was done</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>Lab session</td><td>Measured static and total pressure through a Venturi, forward and reversed, at three flows (GUNT HM 250.07); measured pressure loss against flow for seven pipe sections (HM 250.08). Group 58, 12 Nov 2026.</td><td>13 CSV files and 7 rig screenshots in <code>data/</code>; raw values below</td></tr>
+<tr><td>Physics model</td><td>Wrote the system curve, pump curve with affinity scaling, efficiency curve and power equations in C++17, evaluated at 0–3 machines.</td><td><code>model.cpp</code> with five compile-time <code>static_assert</code> checks</td></tr>
+<tr><td>Data export and build</td><td>Exported the four C++ operating points to <code>duties.json</code>; <code>build.mjs</code> embeds them into <code>app.html</code> to produce one offline page.</td><td>Rebuilding reproduces <code>public/index.html</code> exactly</td></tr>
+<tr><td>Lab analysis</td><td>Calculated K and Re for every reading, fitted Δp = aQ<sup>n</sup>, separated entry and exit losses using the straight pipe, and derived per-fitting K values.</td><td>Lab check section; fittings library in the calculator</td></tr>
+<tr><td>Calculator</td><td>Generalised the model to any pump, system and load profile, with Darcy–Weisbach friction, energy cost and payback.</td><td>Calculator section; hand-checked worked examples in The science</td></tr>
+<tr><td>Verification</td><td>The page recomputes the C++ operating points every time it loads and reports the difference.</td><td id="verify2"></td></tr>
+</tbody></table></div>
+<details class="raw"><summary>Raw data: HM 250.08 losses in pipe elements</summary><div class="scroll"><table class="labtable" id="raw08"></table></div></details>
+<details class="raw"><summary>Raw data: HM 250.07 Venturi</summary><p class="note">Static pressures are relative to the throat tapping, which the rig zeroes. Positions follow the protocol’s dimensioned layout (normal flow: 25 mm inlet, 10 mm throat, long diffuser).</p><div class="scroll"><table class="labtable" id="raw07"></table></div></details>
+</section>
+<details id="model"><summary>Model assumptions &amp; equations</summary><div class="notesbody"><p>This illustrative factory has three parallel machines, each requiring 10 L/min. The system head includes a 5 m delivery requirement and shared pipe losses. The pump switches off when all machines are idle.</p>
+<p>Let <i>x</i> = flow / 30 L/min and <i>s</i> = fraction of full speed. Required head is 5 + 7<i>x</i>² metres. Pump head is 18<i>s</i>² − 6<i>x</i>² metres. At full speed the valve dissipates excess head. Variable speed sets pump head equal to the requirement.</p>
+<p>Input power uses water density 1,000 kg/m³, gravity 9.81 m/s², pump efficiency 0.55 − 0.28(1 − <i>x</i>/<i>s</i>)² and motor efficiency 84%. The variable-speed drive is 97% efficient. Electricity per shift is the sum of input kW × hours. Values are steady-state estimates from assumed curves. A manufacturer’s pump curve, motor/drive data and site measurements would support a real installation.</p>
+<p>Lab evidence: on the HM 250.07 Venturi, the long, gentle diffuser recovered about 70% of the throat pressure drop, compared with 21–49% when the tube was reversed so the flow expanded through the short, steep section. Sudden expansions waste energy, which is the same mechanism a throttling valve uses.</p>
+<p>Calculator assumptions: steady flow, water at 20 °C for friction (ρ = 998 kg/m³, μ = 1.0 mPa·s) and ρ = 1,000 kg/m³, g = 9.81 m/s² for power. Pump curve H = H₀ − aQ² through the shut-off head and rated point; efficiency η = η<sub>best</sub> − k(1 − Q/(sQ<sub>best</sub>))². Motor and drive efficiencies are held constant, but real ones fall at low load, so part-load drive savings are optimistic. Simple payback ignores maintenance, discounting and tariff changes. In pipe-and-fittings mode the friction factor comes from the Haaland equation and each K is constant.</p>
+<p id="verify"></p>
+<p>The project’s C++ model evaluates all four operating points. Source background: <a href="https://www.energy.gov/sites/prod/files/2014/05/f16/variable_speed_pumping.pdf">DOE guide to variable-speed pumping</a>.</p></div></details>
+</main><footer class="wrap">FlowLab · Industrial Process Design &amp; Optimisation · Model estimates from illustrative curves</footer>
+<script>
+'use strict';
+{
+const duties = /* DUTY_TABLE */ null;
+const el = id => document.getElementById(id);
+const RHO=1000,G=9.81;
+// ---------- fittings library ----------
+const lab=[
+ {name:'Element 1',d:[[0.5,266,21.7],[1.5,2178,21.6],[2.5,5570,21.6],[3.5,10710,21.6],[4.5,17952,21.6],[5.5,26480,21.6],[6.5,36690,21.6]]},
+ {name:'Element 2',d:[[1,1307,21.7],[2,5129.5,21.6],[3,11448,21.6],[4,20650,21.6],[5,32100,21.6],[6,45920,21.6]]},
+ {name:'Straight pipe',d:[[0.15,216.5,22.1],[1.1,3537,21.8],[2.1,11290,21.7],[3.1,23320,21.7],[4.1,39650,21.7],[5.1,59250,21.7]]},
+ {name:'S-bend',d:[[0.9,2539,21.8],[1.9,10102,21.8],[2.9,22390,21.7],[3.9,39020,21.7],[4.9,59260,21.7]]},
+ {name:'Sharp S-bend',d:[[0.5,1732.5,22.1],[1.5,11972,21.9],[2.5,31760,21.8],[3.5,60360,21.8]]},
+ {name:'4 × 90° bend',d:[[0.9,2589.5,22],[1.9,9834,21.9],[2.9,22660,21.9],[3.95,40720,21.9],[4.9,60150,21.9]]},
+ {name:'Needle valve',d:[[0.5,2003.5,22.2],[1.5,14736,22],[2.5,39860,22],[3.5,74830,22]]}];
+const bore=0.004,boreA=Math.PI*bore*bore/4;
+const water=T=>({rho:1000*(1-(T+288.9414)/(508929.2*(T+68.12963))*(T-3.9863)**2),mu:2.414e-5*10**(247.8/(T+133.15))});
+lab.forEach(m=>{
+  m.pts=m.d.map(([q,p,T])=>{const w=water(T),v=q/60000/boreA,Re=w.rho*v*bore/w.mu;return{q,p,T,Re,K:p/(0.5*w.rho*v*v),used:Re>=4000}});
+  const u=m.pts.filter(p=>p.used),X=u.map(p=>Math.log(p.q)),Y=u.map(p=>Math.log(p.p)),N=u.length;
+  const mx=X.reduce((a,b)=>a+b)/N,my=Y.reduce((a,b)=>a+b)/N;
+  m.n=X.reduce((s,x,i)=>s+(x-mx)*(Y[i]-my),0)/X.reduce((s,x)=>s+(x-mx)**2,0);m.a=Math.exp(my-m.n*mx);
+  m.Kmax=m.pts[m.pts.length-1].K;m.Re=[u[0].Re,u[N-1].Re];
+});
+// straight-pipe K at a given Re (interpolated in log Re), used to strip entry, exit and pipe friction from each lab section
+const st=lab[2].pts.filter(p=>p.used);
+const Kst=Re=>{if(Re<=st[0].Re)return st[0].K;for(let i=1;i<st.length;i++)if(Re<=st[i].Re){const t=Math.log(Re/st[i-1].Re)/Math.log(st[i].Re/st[i-1].Re);return st[i-1].K+t*(st[i].K-st[i-1].K)}return st[st.length-1].K};
+const labK=(idx,per)=>{const u=lab[idx].pts.filter(p=>p.used);return u.reduce((s,p)=>s+(p.K-Kst(p.Re))/per,0)/u.length};
+const notes='TP1 lecture notes table';
+const library=[
+ {name:'Sharp-edged entry',K:0.5,src:notes},
+ {name:'Exit into tank',K:1.0,src:notes},
+ {name:'Standard 90° bend',K:0.75,src:notes},
+ {name:'Large-radius 90° bend',K:0.45,src:notes},
+ {name:'Square 90° bend',K:1.3,src:notes},
+ {name:'Gate valve, open',K:0.17,src:notes},
+ {name:'Gate valve, ¾ open',K:0.9,src:notes},
+ {name:'Non-return valve',K:2.0,src:notes},
+ {name:'Sharp 90° bend',K:labK(4,2),src:'My lab, HM 250.08'},
+ {name:'Smooth 90° bend',K:labK(3,2),src:'My lab, HM 250.08'},
+ {name:'Coil bend, per 90°',K:labK(5,4),src:'My lab, HM 250.08'},
+ {name:'Needle valve',K:labK(6,1),src:'My lab, HM 250.08'}];
+// ---------- presets ----------
+const presets=[
+ {H0:18,Qr:30,Hr:12,etaB:0.55,Qb:30,etaK:0.28,sys:'direct',Hs:5,Qd:30,Hf:7,D:20,L:30,eps:0.0015,fit:[1,1,6,0,0,2,0,1,0,0,0,0],etaM:0.84,etaD:0.97,cost:300,days:250,tariff:0.25,loads:[[10,2],[20,3],[30,3]]},
+ {H0:50,Qr:3000,Hr:35,etaB:0.78,Qb:3000,etaK:0.45,sys:'direct',Hs:10,Qd:3000,Hf:25,D:150,L:400,eps:0.045,fit:[1,1,12,0,0,4,0,1,0,0,0,0],etaM:0.94,etaD:0.97,cost:12000,days:330,tariff:0.25,loads:[[1500,8],[2250,8],[3000,8]]}];
+const numIds=['H0','Qr','Hr','etaB','Qb','etaK','Hs','Qd','Hf','D','L','eps','etaM','etaD','cost','days','tariff'];
+let P={},sel=0;
+// ---------- model ----------
+function haaland(Re,rr){if(Re<2300)return 64/Re;return 1/(-1.8*Math.log10((rr/3.7)**1.11+6.9/Re))**2}
+function Hsys(Q,p){
+  if(p.sys==='direct')return p.Hs+p.Hf*(Q/p.Qd)**2;
+  if(Q<=0)return p.Hs;
+  const D=p.D/1000,v=Q/60000/(Math.PI*D*D/4),Re=998.2*v*D/1.002e-3,f=haaland(Re,p.eps/p.D);
+  return p.Hs+(f*p.L/D+p.Ksum)*v*v/(2*G);
+}
+const eta=(q,p)=>Math.max(0.02,p.etaB-p.etaK*(1-q)**2);
+function op(Q,p){
+  const a=(p.H0-p.Hr)/p.Qr**2,Hr=Hsys(Q,p);
+  if(Q<=0)return{Q:0,Hreq:0,Hp:0,s:0,vW:0,dW:0,ok:true};
+  const Hp=p.H0-a*Q*Q,s=Math.sqrt((Hr+a*Q*Q)/p.H0),q=Q/60000;
+  const vW=RHO*G*q*Hp/(eta(Q/p.Qb,p)*p.etaM);
+  const dW=RHO*G*q*Hr/(eta(Q/(s*p.Qb),p)*p.etaM*p.etaD);
+  return{Q,Hreq:Hr,Hp,s,vW,dW,ok:Hp>=Hr-1e-9&&s<=1+1e-9,a};
+}
+// ---------- verification against the C++ reference ----------
+{
+  const p={...presets[0]};p.Ksum=0;
+  const err=Math.max(...duties.map(d=>{const o=op(d.flow,p);return Math.max(Math.abs(o.vW-d.valvePower),Math.abs(o.dW-d.speedPower),Math.abs(o.s-d.speed))}));
+  el('verify').textContent=err<1e-6?'Checked on load: with the three-machine preset, the in-browser model reproduces all four C++ operating points from model.cpp to within '+err.toExponential(1)+' (W and speed fraction).':'Warning: the in-browser model differs from the C++ reference by up to '+err.toFixed(4)+'.';
+}
+// ---------- circuit example (three machines at design flow / 3) ----------
+const state=[true,true,false];let mode='valve';
+const letters=['A','B','C'],ys=[70,150,230];
+letters.forEach((letter,i)=>{
+  const button=document.createElement('button');button.className='toggle';button.innerHTML='<b>Machine '+letter+'</b><small></small>';
+  button.onclick=()=>toggle(i);el('buttons').append(button);
+  const y=ys[i];
+  el('machines').insertAdjacentHTML('beforeend','<path class="pipe" d="M310 '+y+'H440"/><path class="water" id="wb'+i+'" d="M310 '+y+'H440"/><path d="M612 '+y+'H630" stroke="#3a4650" stroke-width="3"/><g class="mach" id="m'+i+'" tabindex="0" role="button" aria-label="Machine '+letter+'"><rect x="440" y="'+(y-25)+'" width="172" height="50" rx="9"/><text class="nm" x="456" y="'+(y+5)+'">Machine '+letter+'</text><text class="val" x="598" y="'+(y+5)+'" text-anchor="end"></text></g>');
+  const g=el('m'+i);g.onclick=()=>toggle(i);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(i)}};
+});
+function toggle(i){state[i]=!state[i];renderDuty()}
+document.querySelectorAll('.seg button[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;renderDuty()});
+const fmtQ=q=>Number(q.toFixed(q<100?2:0)).toLocaleString();
+function renderDuty(){
+  const n=state.filter(Boolean).length,per=P.Qd/3,d=op(n*per,P),vsd=mode==='vsd',maxW=Math.max(op(P.Qd,P).vW,op(P.Qd,P).dW,1);
+  el('active').textContent=n+' / 3 active';el('flow').textContent=fmtQ(d.Q);
+  document.querySelectorAll('.seg button[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  state.forEach((on,i)=>{
+    const btn=el('buttons').children[i];btn.setAttribute('aria-pressed',on);btn.lastChild.textContent=on?'On · '+fmtQ(per)+' L/min':'Off';
+    el('m'+i).classList.toggle('on',on);el('m'+i).setAttribute('aria-pressed',on);el('m'+i).querySelector('.val').textContent=on?fmtQ(per)+' L/min':'off';el('wb'+i).classList.toggle('on',on);
+  });
+  for(const id of ['w0','w1']){el(id).classList.toggle('on',n>0);el(id).style.setProperty('--t',(n?1.8/n:1.2)+'s')}
+  el('wu').classList.toggle('on',state[0]);el('wd').classList.toggle('on',state[2]);
+  const speed=n?(vsd?d.s:1):0,drop=d.Hp-d.Hreq;
+  el('imp').style.setProperty('--spin',(speed?0.5/speed:1)+'s');el('imp').classList.toggle('off',!speed);
+  el('drive').classList.toggle('on',vsd);el('vb').classList.toggle('throttle',!vsd&&n>0&&drop>0.005);
+  el('pumpval').textContent=n?(vsd?d.Hreq:d.Hp).toFixed(1)+' m · '+(100*speed).toFixed(0)+'%':'off';
+  el('valveval').textContent=!n?'':(vsd||drop<=0.005)?'fully open':'−'+drop.toFixed(1)+' m';
+  el('r_flow').textContent=fmtQ(d.Q);el('r_head').textContent=n?d.Hreq.toFixed(2):'0';el('r_speed').textContent=(100*speed).toFixed(0);el('r_pow').textContent=(vsd?d.dW:d.vW).toFixed(1);
+  el('head').textContent=!n?'No cooling demand. The pump is switched off.':!d.ok?'The pump cannot deliver this flow against the system. Check the calculator inputs.':'Both controls meet '+d.Hreq.toFixed(2)+' m of required head, the pressure the pump must supply.';
+  el('valve').textContent=d.vW.toFixed(1)+' W';el('vfd').textContent=d.dW.toFixed(1)+' W';
+  const delivery=fmtQ(d.Q)+' L/min of cooling water',full=n===3;
+  el('valveExplanation').textContent=n?'Electrical power the fixed-speed pump draws to deliver '+delivery+'. '+(drop<=0.005?'The control valve is fully open.':'The control valve partly closes to limit the flow.'):'The pump is off because all three machines are off.';
+  el('speedExplanation').textContent=n?'Total electrical power drawn by the pump and its drive to deliver '+delivery+'. '+(d.s>=0.9995?'At full speed, the drive adds '+(d.dW-d.vW).toFixed(1)+' W.':'The drive slows the pump to match demand.'):'The pump and its drive are off because no cooling water is needed.';
+  el('vbar').style.width=Math.min(100,100*d.vW/maxW)+'%';el('sbar').style.width=Math.min(100,100*d.dW/maxW)+'%';
+  el('valvedetail').textContent=n?'Full speed · '+drop.toFixed(2)+' m of head across the valve':'Pump idle';
+  el('speeddetail').textContent=n?(100*d.s).toFixed(1)+'% speed · includes drive losses':'Drive idle';
+  el('resValve').hidden=vsd;el('resVsd').hidden=!vsd;
+  const diff=d.vW-d.dW,pct=n?(100*Math.abs(diff)/d.vW).toFixed(0):0;
+  el('compare').textContent=!n?'Turn on a machine to see the operating point.'
+    :vsd?(diff<0?'Here the drive adds losses, so valve control would use '+Math.abs(diff).toFixed(1)+' W less.':'Valve control would use '+diff.toFixed(1)+' W more at this load.')
+    :(diff<0?'The valve is '+(drop<=0.005?'fully open':'barely throttling')+', so a variable-speed drive would only add '+Math.abs(diff).toFixed(1)+' W of losses.':'Switching to variable speed would save '+diff.toFixed(1)+' W at this load ('+pct+'% less).');
+}
+// ---------- calculator ----------
+library.forEach((f,i)=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+f.name+'</td><td>'+f.K.toFixed(2)+'</td><td>'+f.src+'</td><td><input type="number" min="0" step="1" id="fit'+i+'" aria-label="Number of '+f.name+'"></td>';el('fittings').append(tr)});
+function loadPreset(k){
+  const p=presets[k];numIds.forEach(id=>el(id).value=p[id]);library.forEach((f,i)=>el('fit'+i).value=p.fit[i]);
+  P.sys=p.sys;el('loads').innerHTML='';p.loads.forEach(r=>addLoad(r[0],r[1]));sel=Math.min(sel,p.loads.length-1);recalc();
+}
+function addLoad(q,h){
+  if(el('loads').children.length>=6)return;
+  const tr=document.createElement('tr');tr.innerHTML='<td><input type="number" min="0" step="any" value="'+q+'" aria-label="Flow"></td><td><input type="number" min="0" max="24" step="any" value="'+h+'" aria-label="Hours per day"></td><td><button class="del" aria-label="Remove load">Remove</button></td>';
+  tr.querySelector('.del').onclick=()=>{if(el('loads').children.length>1){tr.remove();recalc()}};
+  el('loads').append(tr);
+}
+el('addload').onclick=()=>{addLoad(P.Qd||10,1);recalc()};
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>loadPreset(+b.dataset.preset));
+document.querySelectorAll('[data-sys]').forEach(b=>b.onclick=()=>{P.sys=b.dataset.sys;recalc()});
+el('calc').addEventListener('input',recalc);
+function read(){
+  const p={sys:P.sys||'direct'},bad=[];
+  numIds.forEach(id=>{const v=el(id).valueAsNumber;p[id]=v;if(!Number.isFinite(v)||v<0)bad.push(id)});
+  p.Ksum=library.reduce((s,f,i)=>s+f.K*(el('fit'+i).valueAsNumber||0),0);
+  p.loads=Array.from(el('loads').children).map(tr=>tr.querySelectorAll('input')).map(([q,h])=>[q.valueAsNumber,h.valueAsNumber]);
+  if(p.loads.some(([q,h])=>!Number.isFinite(q)||!Number.isFinite(h)||q<0||h<0))bad.push('load');
+  ['H0','Qr','Qb','Qd','etaB','etaM','etaD'].forEach(id=>{if(!(p[id]>0))bad.push(id)});
+  if(p.sys==='build'&&!(p.D>0))bad.push('D');
+  if(p.Hr>=p.H0)bad.push('Hr');
+  return{p,bad};
+}
+function recalc(){
+  const {p,bad}=read();
+  document.querySelectorAll('[data-sys]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sys===p.sys));
+  el('builder').hidden=p.sys!=='build';el('HfL').hidden=p.sys==='build';
+  const hrs=p.loads.reduce((s,r)=>s+(r[1]||0),0);
+  let msg=bad.length?'Check the inputs: every value must be a positive number, and rated head must be below shut-off head.':hrs>24?'Hours per day add up to more than 24.':'';
+  if(msg){el('calcerror').textContent=msg;return}
+  P=p;el('calcerror').textContent='';
+  if(p.sys==='build'){const hf=Hsys(p.Qd,p)-p.Hs;el('buildnote').textContent='At the design flow this pipework needs '+hf.toFixed(2)+' m of friction head (ΣK = '+p.Ksum.toFixed(2)+'). Friction factor from the Haaland equation at 20 °C. Lab K values come from a 4 mm rig at Re 5,000–36,000, so treat them as indicative at plant scale.'}
+  const rows=p.loads.map(([Q,h])=>({...op(Q,p),h}));
+  P.rows=rows;sel=Math.min(sel,rows.length-1);
+  const anyBad=rows.some(r=>!r.ok);
+  const eV=rows.reduce((s,r)=>s+r.vW*r.h/1000,0),eD=rows.reduce((s,r)=>s+r.dW*r.h/1000,0);
+  const yr=(eV-eD)*p.days,gbp=yr*p.tariff;
+  el('results').innerHTML=rows.map((r,i)=>'<tr class="'+(i===sel?'sel':'')+(r.ok?'':' badrow')+'" data-i="'+i+'"><td>'+fmtQ(r.Q)+'</td><td>'+r.Hreq.toFixed(2)+'</td><td>'+(r.Q?(100*r.s).toFixed(1)+'%':'off')+'</td><td>'+r.vW.toFixed(1)+'</td><td>'+r.dW.toFixed(1)+'</td><td>'+r.h+'</td></tr>').join('');
+  el('restot').innerHTML='<tr><td colspan="3">Energy per day, kWh</td><td>'+eV.toFixed(3)+'</td><td>'+eD.toFixed(3)+'</td><td>'+Number(hrs.toFixed(2))+'</td></tr>';
+  el('results').querySelectorAll('tr').forEach(tr=>tr.onclick=()=>{sel=+tr.dataset.i;recalc()});
+  el('k_kwh').textContent=anyBad?'—':Math.round(yr).toLocaleString();el('k_gbp').textContent=anyBad?'—':Math.round(gbp).toLocaleString();
+  const pay=p.cost/gbp;el('k_pay').textContent=anyBad?'—':gbp<=0?'never':pay>99?'>99':pay.toFixed(1);el('k_payu').textContent=gbp>0&&!anyBad?'years':'';
+  el('calcverdict').textContent=anyBad?'At least one load is outside what this pump can deliver against this system (marked in the table). Choose a larger pump or lower the flow.'
+    :gbp<=0?'The drive does not save energy on this load profile. The plant spends most of its time near full flow, where drive losses outweigh the throttling losses avoided.'
+    :pay<=3?'Strong case for a drive: it pays back in '+pay.toFixed(1)+' years.'
+    :pay<=10?'Possible case: '+pay.toFixed(1)+' years payback. Check the drive quote and real metered hours before deciding.'
+    :'Weak case: '+(pay>99?'over 99':pay.toFixed(0))+' years payback. The saving is real but too small for the drive’s cost'+(eV<5?'; at this pump size the energy at stake is tiny.':'.');
+  el('loadpick').innerHTML=rows.map((r,i)=>'<button data-i="'+i+'" aria-pressed="'+(i===sel)+'">'+fmtQ(r.Q)+'</button>').join('');
+  el('loadpick').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;recalc()});
+  drawCurves();renderDuty();
+}
+function drawCurves(){
+  const s=el('curves'),W=s.clientWidth||600,H=s.clientHeight||320,p=P,r=p.rows[sel];
+  const L=48,R=16,T=14,B=38,pw=W-L-R,ph=H-T-B,a=(p.H0-p.Hr)/p.Qr**2;
+  const qEnd=Math.sqrt(p.H0/a),qmax=Math.max(...p.rows.map(x=>x.Q),p.Qd,p.Qr)*1.25,qm=Math.min(qmax,qEnd*1.02);
+  const hmax=Math.max(p.H0,Hsys(qm,p))*1.08;
+  const sx=q=>L+pw*q/qm,sy=h=>T+ph*(1-h/hmax);
+  const nice=v=>{v*=(W<520?2:1);const e=10**Math.floor(Math.log10(v)),f=v/e;return(f<1.5?1:f<3.5?2:f<7.5?5:10)*e};
+  const dq=nice(qm/4),dh=nice(hmax/4);
+  let g='';
+  for(let h=0;h<=hmax;h+=dh)g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+sy(h)+'" y2="'+sy(h)+'"/><text x="'+(L-8)+'" y="'+(sy(h)+4)+'" text-anchor="end">'+Number(h.toFixed(1))+'</text>';
+  for(let q=0;q<=qm;q+=dq)g+='<text x="'+sx(q)+'" y="'+(H-B+18)+'" text-anchor="middle">'+Number(q.toFixed(1)).toLocaleString()+'</text>';
+  g+='<line class="axis" x1="'+L+'" x2="'+(W-R)+'" y1="'+sy(0)+'" y2="'+sy(0)+'"/><text x="'+(L+pw/2)+'" y="'+(H-3)+'" text-anchor="middle">Flow, L/min</text><text transform="translate(12 '+(T+ph/2)+') rotate(-90)" text-anchor="middle">Head, m</text>';
+  const line=(fn,q0,q1)=>{let d='';for(let i=0;i<=80;i++){const q=q0+(q1-q0)*i/80,h=fn(q);if(h<0)break;d+=(d?'L':'M')+sx(q).toFixed(1)+' '+sy(Math.min(h,hmax)).toFixed(1)}return d};
+  g+='<path d="'+line(q=>p.H0-a*q*q,0,qm)+'" fill="none" stroke="var(--ink)" stroke-width="2"/>';
+  g+='<path d="'+line(q=>Hsys(q,p),0,qm)+'" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/>';
+  if(r&&r.Q>0){
+    if(r.ok&&r.s<0.9995)g+='<path d="'+line(q=>r.s*r.s*p.H0-a*q*q,0,Math.min(qm,r.Q*1.25))+'" fill="none" stroke="var(--vsd)" stroke-width="2"/>';
+    if(r.Hp>r.Hreq)g+='<line x1="'+sx(r.Q)+'" x2="'+sx(r.Q)+'" y1="'+sy(r.Hp)+'" y2="'+sy(r.Hreq)+'" stroke="var(--valve)" stroke-width="4"/><text x="'+(sx(r.Q)+8)+'" y="'+((sy(r.Hp)+sy(r.Hreq))/2+4)+'" style="fill:var(--valve)">'+(r.Hp-r.Hreq).toFixed(1)+' m lost in valve</text>';
+    g+='<circle cx="'+sx(r.Q)+'" cy="'+sy(Math.min(r.Hp,hmax))+'" r="5" fill="var(--valve)" stroke="var(--panel)" stroke-width="2"><title>Valve control: pump at full speed makes '+r.Hp.toFixed(2)+' m</title></circle>';
+    g+='<circle cx="'+sx(r.Q)+'" cy="'+sy(r.Hreq)+'" r="6" fill="var(--vsd)" stroke="var(--panel)" stroke-width="2"><title>Required: '+r.Hreq.toFixed(2)+' m at '+fmtQ(r.Q)+' L/min; drive speed '+(100*r.s).toFixed(1)+'%</title></circle>';
+  }
+  s.innerHTML=g;
+  el('curvenote').textContent=!r||!r.Q?'No flow at this load: the pump is off.':!r.ok?'This pump cannot deliver '+fmtQ(r.Q)+' L/min against this system.':'At '+fmtQ(r.Q)+' L/min the system needs '+r.Hreq.toFixed(2)+' m. With the valve, the full-speed pump makes '+r.Hp.toFixed(2)+' m and the valve burns off the difference. With the drive, the pump slows to '+(100*r.s).toFixed(1)+'% so its curve passes through the required point.';
+}
+const curveObs=new ResizeObserver(()=>{if(P.rows)drawCurves()});curveObs.observe(el('curvefig'));
+// ---------- lab check ----------
+let labSel=2;
+const fmtRe=r=>Math.round(r/100)*100>=1000?(Math.round(r/100)/10).toFixed(1)+'k':Math.round(r);
+lab.forEach((m,i)=>{
+  const c=document.createElement('button');c.className='chip';c.textContent=m.name;c.onclick=()=>{labSel=i;renderLab()};el('labchips').append(c);
+  const tr=document.createElement('tr');tr.innerHTML='<td>'+m.name+'</td><td>'+m.n.toFixed(2)+'</td><td>'+m.Kmax.toFixed(2)+'</td><td>'+fmtRe(m.Re[0])+'–'+fmtRe(m.Re[1])+'</td>';tr.onclick=()=>{labSel=i;renderLab()};el('labrows').append(tr);
+});
+function renderLab(){
+  const m=lab[labSel],W=520,H=280,L=52,R=14,T=14,Bm=40,pw=W-L-R,ph=H-T-Bm;
+  const qmax=7,pk=Math.max(...m.pts.map(p=>p.p))/1000,step=pk>50?20:pk>25?10:5,ymax=Math.ceil(pk*1.08/step)*step;
+  const sx=q=>L+pw*q/qmax,sy=k=>T+ph*(1-k/ymax);
+  let g='';
+  for(let k=0;k<=ymax;k+=step)g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+sy(k)+'" y2="'+sy(k)+'"/><text x="'+(L-8)+'" y="'+(sy(k)+4)+'" text-anchor="end">'+k+'</text>';
+  for(let q=0;q<=qmax;q++)g+='<text x="'+sx(q)+'" y="'+(H-Bm+18)+'" text-anchor="middle">'+q+'</text>';
+  g+='<line class="axis" x1="'+L+'" x2="'+(W-R)+'" y1="'+sy(0)+'" y2="'+sy(0)+'"/>';
+  g+='<text x="'+(L+pw/2)+'" y="'+(H-4)+'" text-anchor="middle">Flow rate, L/min</text><text transform="translate(13 '+(T+ph/2)+') rotate(-90)" text-anchor="middle">Pressure loss, kPa</text>';
+  const qa=m.pts[0].q,qb=m.pts[m.pts.length-1].q;let path='';
+  for(let i=0;i<=60;i++){const q=qa+(qb-qa)*i/60;path+=(i?'L':'M')+sx(q).toFixed(1)+' '+sy(m.a*q**m.n/1000).toFixed(1)}
+  g+='<path class="fit" d="'+path+'"/>';
+  m.pts.forEach((p,i)=>{g+='<circle class="pt'+(p.used?'':' out')+'" cx="'+sx(p.q)+'" cy="'+sy(p.p/1000)+'" r="5"/><circle class="hit" data-i="'+i+'" cx="'+sx(p.q)+'" cy="'+sy(p.p/1000)+'" r="14"/>'});
+  const last=m.pts[m.pts.length-1];
+  g+='<text x="'+(sx(last.q)-10)+'" y="'+(sy(last.p/1000)-10)+'" text-anchor="end" style="fill:var(--ink);font-weight:600">n = '+m.n.toFixed(2)+'</text>';
+  el('labchart').innerHTML=g;
+  el('labchart').querySelectorAll('.hit').forEach(h=>{
+    const p=m.pts[+h.dataset.i];
+    h.onmousemove=e=>{const t=el('labtip');t.innerHTML='<b>'+p.q+' L/min</b><br>Δp '+(p.p/1000).toFixed(2)+' kPa ('+(p.p/9810).toFixed(2)+' m)<br>Re '+Math.round(p.Re).toLocaleString()+' · K '+p.K.toFixed(2)+(p.used?'':'<br>Below Re 4,000, not fitted');t.style.display='block';t.style.left=Math.min(e.clientX+12,innerWidth-180)+'px';t.style.top=(e.clientY+12)+'px'};
+    h.onmouseleave=()=>el('labtip').style.display='none';
+  });
+  Array.from(el('labchips').children).forEach((c,i)=>c.setAttribute('aria-pressed',i===labSel));
+  Array.from(el('labrows').children).forEach((r,i)=>r.classList.toggle('sel',i===labSel));
+  el('labnote').textContent=m.name+': K falls from '+m.pts.find(p=>p.used).K.toFixed(2)+' to '+m.Kmax.toFixed(2)+' across the fitted range. A pure Q² law would keep K constant.';
+}
+const ven=[{"run":"forward 100","pts":[[22.0,25.0,13.95,5458.0,5576.0],[36.5,13.16,13.95,3901.0,5546.0],[46.7,11.07,13.85,2194.0,5512.0],[59.5,10.0,13.85,0.0,5300.0],[69.8,11.07,13.85,832.5,4820.0],[85.1,13.16,13.8,2569.5,4168.0],[177.0,25.0,13.85,3931.0,4147.0]]},{"run":"forward 70","pts":[[22.0,25.0,10.0,2841.5,2828.0],[36.5,13.16,10.0,2029.0,2819.5],[46.7,11.07,10.0,1096.0,2821.5],[59.5,10.0,10.0,0.0,2649.0],[69.8,11.07,10.0,216.5,2481.5],[85.1,13.16,10.05,1275.5,2051.5],[177.0,25.0,10.0,2024.0,2111.5]]},{"run":"forward 30","pts":[[22.0,25.0,3.9,396.5,341.5],[36.5,13.16,3.9,249.5,339.5],[46.7,11.07,3.9,56.5,336.5],[59.5,10.0,3.95,0.0,312.0],[69.8,11.07,3.95,-116.0,250.5],[85.1,13.16,3.95,13.5,122.0],[177.0,25.0,3.95,273.5,159.5]]},{"run":"backward 100","pts":[[22.0,25.0,13.9,6280.0,6434.0],[113.9,13.16,13.85,4036.0,5732.0],[129.2,11.07,13.85,2377.5,5704.0],[139.5,10.0,13.8,0.0,5484.0],[152.3,11.07,13.8,744.5,5115.5],[162.5,13.16,13.75,2665.5,5088.5],[177.0,25.0,13.8,3105.0,5016.5]]},{"run":"backward 70","pts":[[22.0,25.0,10.0,3265.0,3324.5],[113.9,13.16,10.0,2147.5,2989.0],[129.2,11.07,10.0,1271.0,2984.5],[139.5,10.0,10.0,0.0,2863.0],[152.3,11.07,10.0,379.0,2691.0],[162.5,13.16,10.05,1174.5,2681.0],[177.0,25.0,10.0,1452.5,2670.0]]},{"run":"backward 30","pts":[[22.0,25.0,3.85,520.5,532.5],[113.9,13.16,3.9,333.5,467.0],[129.2,11.07,3.85,194.0,472.0],[139.5,10.0,3.9,0.0,441.0],[152.3,11.07,3.9,46.0,417.5],[162.5,13.16,3.9,53.0,413.0],[177.0,25.0,3.9,109.0,415.0]]}];
+el('raw08').innerHTML='<thead><tr><th>Section</th><th>Q, L/min</th><th>Δp, Pa</th><th>T, °C</th><th>Re</th><th>K</th></tr></thead><tbody>'+lab.map(m=>m.pts.map((p,i)=>'<tr><td>'+(i?'':m.name)+'</td><td>'+p.q+'</td><td>'+p.p+'</td><td>'+p.T+'</td><td>'+Math.round(p.Re).toLocaleString()+'</td><td>'+p.K.toFixed(2)+'</td></tr>').join('')).join('')+'</tbody>';
+el('raw07').innerHTML='<thead><tr><th>Run</th><th>Position, mm</th><th>d, mm</th><th>Q, L/min</th><th>p static, Pa</th><th>p total, Pa</th></tr></thead><tbody>'+ven.map(r=>r.pts.map((p,i)=>'<tr><td>'+(i?'':r.run+'%')+'</td><td>'+p[0]+'</td><td>'+p[1].toFixed(2)+'</td><td>'+p[2].toFixed(2)+'</td><td>'+p[3]+'</td><td>'+p[4]+'</td></tr>').join('')).join('')+'</tbody>';
+el('verify2').textContent=el('verify').textContent;
+document.querySelector('a[href="#model"]').onclick=()=>el('model').open=true;
+loadPreset(0);renderLab();
+}
+</script></body></html>

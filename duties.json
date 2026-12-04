@@ -1,0 +1,34 @@
+[
+  {
+    "flow": 0.0,
+    "requiredHead": 0.0,
+    "pumpHead": 0.0,
+    "speed": 0.0,
+    "valvePower": 0.0,
+    "speedPower": 0.0
+  },
+  {
+    "flow": 10.0,
+    "requiredHead": 5.77777778,
+    "pumpHead": 17.33333333,
+    "speed": 0.59835165,
+    "valvePower": 79.28011936,
+    "speedPower": 23.41852527
+  },
+  {
+    "flow": 20.0,
+    "requiredHead": 8.11111111,
+    "pumpHead": 15.33333333,
+    "speed": 0.77379935,
+    "valvePower": 115.03517895,
+    "speedPower": 59.76862509
+  },
+  {
+    "flow": 30.0,
+    "requiredHead": 12.0,
+    "pumpHead": 12.0,
+    "speed": 1.0,
+    "valvePower": 127.4025974,
+    "speedPower": 131.34288392
+  }
+]
